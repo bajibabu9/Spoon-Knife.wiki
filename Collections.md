@@ -45,6 +45,52 @@ Creates a collection with the given title. And helps in replacing the tokens wit
 }
 ```
 
+## get_token_collection
+
+#### Supports: GET and POST requests
+
+#### GET request:
+Ref: https://pre-staging.nferx.com/api/get_token_collection?id=root-genes
+
+#### Positional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| id | String | Unique identifier of a collections |
+
+#### Brief:
+Returns list of raw tokens that are present in a collection.
+```
+{
+  "result": {
+    "tokens": [
+      "par1-related",
+      "ssv-transformed_nrk",
+      "stat6-controlled",
+      "cd120b",
+      "ndr1-1",
+      "cd120a",
+      "mdm2-binding_ribosomal_proteins",
+      "hcn2-ir",
+      "cdk-rb1-e2f",
+      "traf6-ubc13",
+      "oatp_inhibitors",
+      "eed_smo_2cko",
+      "dystrophin-deficient_fibres",
+      "fen-1_substrate_specificity",
+      "psa_nkx3-1",
+      "f_transducible_tat-ha",
+      "oct4-2_oct4-3"
+    ],
+    "id":"root-genes",
+    "user": "root",
+    "id": "root-genes",
+    "tokens_count": 76222,
+    "name": "Genes"
+  }
+}
+```
+
+
 ## rename_token_collection
 
 #### Supports: GET and POST requests
@@ -178,46 +224,6 @@ Ref: https://pre-dev.nferx.com/api/delete_token_collection?id=root-countrieslist
 Deletes the collection completely. Clears the tokens in a collection if `only_tokens=True`.
 **Warning:** Once you delete the collection, it will be gone forever.
 
-## get_token_collection
-
-#### Supports: GET and POST requests
-
-#### GET request:
-Ref: https://pre-staging.nferx.com/api/get_token_collection?id=root-genes
-
-#### Positional arguments
-|  Input argument | Type | Description |
-| ------------- | ------------- | ---- |
-| id | String | Unique identifier of a collections |
-
-#### Brief:
-Returns list of raw tokens that are present in a collection.
-```
-{
-  "result": {
-    "tokens": [
-      "par1-related",
-      "ssv-transformed_nrk",
-      "stat6-controlled",
-      "cd120b",
-      "ndr1-1",
-      "cd120a",
-      "mdm2-binding_ribosomal_proteins",
-      "hcn2-ir",
-      "cdk-rb1-e2f",
-      "traf6-ubc13",
-      "oatp_inhibitors",
-      "eed_smo_2cko",
-      "dystrophin-deficient_fibres",
-      "fen-1_substrate_specificity",
-      "psa_nkx3-1",
-      "f_transducible_tat-ha",
-      "oct4-2_oct4-3"
-    ],
-    "id":"root-genes"
-  }
-}
-```
 
 ## list_token_collections
 
