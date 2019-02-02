@@ -1,1171 +1,3 @@
-# High Performance Cluster
-
-## nferx_cluster
-High Performance cluster is horizontally salable and performance based architecture for the project nference. It has a clear distinction of services based on the data hosted and behavior of API calls.
-
-#### Note:
-This documentation uses HP-API cluster for sample URLs, which requires `X-Kwikapi-Origin = apigw` as header to access any API that includes a token collection.
-
-
-## Gateway
-**Description**:
-
-* Gateway is the single point of contact for the external services to contact the cluster. When an external service contacts gateway for an API call it redirects the call to specified service and returns the response.
-* It also provides healthcheck to check if all the datasets are available with the respective services and being able to serve the requests.
-
-**GitHub URL**:
-https://github.com/lumenbiomics/nferx_gateway
-
-**URL format**:
-```
-http://<gateway_host>/<service>:<dataversion>:<dataset>/<api_version>/<namespace>/<API>?<params>
-```
-  * **Example URL**:
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_word_indices?tokens=['cancer']
-
-***
-
-## Vspace
-  
-**Description**:
-
-* Vspace or Vectorspace is a high performance service of nferx cluster which facilitates conversion of words (token) to indices and indices (token) to word. And it also has the occurences of words.
-* It hosts the word-index maps, occurrence and magnitude data.
-* On request being made to Vspace it converts the token provided to index and then makes a call to VspaceShard to get the vector and perform required operations.
-
-**GitHub URL**:
-https://github.com/lumenbiomics/nferx_vspace
-
-**URL format**:
-
-```
-http://<gateway_host>/vspace:<dataversion>:<dataset>/(v1/v2)/vspace/<API name>?<params>
-
-``` 
-   * **Example URL**:
-     http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_nearest?token=imatinib
-
-**KwikUI test-link** : https://nference.kwikui.com/connectors/e5000e#json
-
-**API calls**:
-#### get_occurrences(tokens , vspace*)
-
-```
-Gets occurrences for given token(s).
-
-Parameters:
-token - List of indices/words [List, Optional]
-vspace - Name of the dataset [String]
-
-Usage:
-get_occurrences(vspace=vspace:20180110:corpus_all,tokens=['apple', 'mango'])
-Returns: [Dictionary]
-{"tokens": ['apple', 'mango'], "occurrences": [353, 5345]}
-```
- #### Sample URL: 
- http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_occurrences?tokens=test
-
-#### get_word_at_indices(advanced,indices* ,vspace*)
-
-```
-Returns words for the given index as parameters.
-
-Parameters:
-vspace - Name of the dataset loaded [String]
-indices - List of indices to get words [List]
-advanced - Boolean value to get mapped_tokens for the given tokens [Boolean,Optional]
-
-Usage:
-get_word_at_indices(vspace=vspace:20180110:corpus_all,
-                 indices=[0,1,2])
-
-Returns: [List]
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_word_at_indices?indices=[1,2]
-
-#### ping(vspace*)
-```
-Assures the presence of service and datasets.
-
-Parameters:
-vspace- Name of dataset [String]
-
-Usage - ping(vspace)
-
-Returns - [Boolean]
-
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/ping
-
-#### get_manifest(vspace*)
-
-
-```
-Gives the manifest data for a given dataset
-
-Parameters:
-vspace - Name of the dataset [String]
-
-Usage:
-get_manifest(vspace=vspace:20180110:corpus_all)
-
-Returns: [Dictionary]
-{"success": true,
-"result": {
-"num_vecs_per_shard": 2000000,
-"num_words": 286882069630,
-"num_shards": 33,
-"manifest_info": {},
-"dimension": 300,
-"input_path": "~/corpus/20180110/output/corpus/w2v",
-"num_vectors": 64943478,
-"dt_creation": "2018 - 05 - 24T06:42:53.051899"
-}}
-
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_manifest
-
-#### get_vocab_prefix_matches(vspace* ,weight_occurrences = 0.5 ,n = 25 ,weight_magnitude = 0.5 ,query* ,mag_base = 4)
-
-```
-Gives the prefix matched tokens for a given token
-
-Parameters:
-vspace - Name of vspace dataset [String]
-query - token [String]
-n - limit for no. of top responses [int, Optional]
-weight_magnitude - threshold values of magnitude [Float, Optional]
-weight_occurrences - threshold value of occurrences [Float, Optional]
-mag_base - magnitude base value [Int, Optional]
-
-Usage:
-get_vocab_prefix_matches(vspace = vspace:20180110:pubmed_all, query = imatinib)
-
-Returns: List of dictionaries
-[
-{
-'rebased_magnitude':0.422415223,
-'index':213454,
-'occurrence':124534,
-'magnitude':5.342452,
-'word':'imatinib'
-}]
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_vocab_prefix_matches?query=imatinib
-
-
-#### get_vectors(with_tokens, indices*, preserve_order, vspace*)
-
-```
-Gets vectors for the given indices.
-
-Parameters:
-vspace - Name of the dataset [String]
-indices - List containing indices [List]
-preserve_order - Boolen value to preserve input order [Boolean, Optional]
-with_tokens - Boolean value tto return token values [Boolean, Optional]
-
-Usage:
-get_vectors(vspace = vspace:20180110:corpus_all, indices = [345,652,...])
-
-Returns: Numpy array of vectors.
-
-[[0.245,0.4733,..],
-[0.3452,0.5734],...]
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_vectors?indices=[0]
-
-#### analogy(with_tokens = True,token3 ,use_magnitude ,token1 ,k =40 ,tokens ,distance = "cosine", token2, vspace*)
-```
-Computes the nearest of the comparitively relative token for the given input tokens
-
-Parameters:
-vspace - Name of the dataset [String]
-token1 - Input token [String, Optional]
-token2 - Input token [String, Optional]
-token3 - Input token [String, Optional]
-k - Maxiumum number of nearest vectors [Int, Optional]
-distance - Method to compute distance [String, Optional]
-use_magnitude - Boolean value to use normalized actual vector [Boolean, Optional]
-with_tokens - Boolean value to return token [Boolean, Optional]
-
-Usage:
-analogy(vspace = vspace:20180110:corpus_all, token1 = 'apple',
-token2 = 'mango', token3 = 'orange')
-
-Returns: A list of all nearest token's occurence, magnitude, distance
-
-[
-[2332, 0.244324, 5.3212312, 21],
-[231, 0.546346, 6.43255, 34]]
-```
-  #### Example URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/analogy?token1=%27apple%27&token2=%27fever%27&token3=%27gene%27
-
-#### map_to_token(tokens*,vspace*)
-```
-Gives the mapped tokens to vectorspace for the given tokens
-
-Parameters:
-vspace - Name of the dataset loaded [Str]
-tokens - List of words [List]
-
-Usage:
-map_to_token(vspace=vspace:20180110:corpus_all, tokens=['imatinib',['nilotinib']])
-
-Returns: [List]
-[imatinib, nilotinib]
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/map_to_token?tokens=[%22imatinib%22,[%27nilontinib%27]
-
-#### get_nearest( with_tokens = True , k = 40 , max_distance , distance = "cosine" , token* , vspace* , min_occurrence )
-
-
-```
-Finds the k nearest neighbors for given token
-
-Parameters:
-vspace  -  Name of the vspace dataset
-token  -  token to get nearest values for
-k  -  no.of top nearest neighbors
-distance  -  Type of the distance calculation
-max_distance  -  Maximum threshold value for distance
-min_occurrence  -  Mininmum threshold value for occurrence
-with_tokens  -  Boolean value for tokens
-
-Usage:
-get_nearest(vspace = vspace:20180110, token = imatinib)  
-
-Returns: List of indices, distance, magnitude ,occurrence and tokens
-
-[[[index,
-distance, magnitude, occurrence], [...], [...]..], [tokens]]
-
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_nearest?token=imatinib
-
-#### get_word_indices(advanced , tokens* , vspace*)
-
-```
-Gives indices for the given words
-
-Parameters:
-vspace  -  Name of the dataset loaded
-tokens  -  List of words to get indices
-advanced  -  Boolean value to get mapped_tokens for the given tokens
-
-Usage:
-get_word_indices(vspace = vspace:20180110:corpus_all,
-tokens = ['imatinib','dasatinib', ....])
-
-Returns: List of indices
-[22, 12141423, ....]
-
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_word_indices?tokens=egfr
-
-#### compare( token2* str , vspace* str , token1* str )
-
-
-```
-Gives comparisons of occurrences, magnitude and distance between given tokens
-
-Parameters:
-vspace  -  Name of the dataset
-token1  -  token 1 to compare
-token2  -  token 2 to compare
-
-Usage:
-compare(vspace = vspace:20180110:corpus_all, token1 = imatinib, token2 = nilotinib) 
-
-Returns:A dictionary of comparisions between the tokens
-{
-'tokens':['imatinib','nilotinib'],
-'distance':0.3245,
-'occurrences':[222325,231253],
-'magnitudes':[4.2115,3.51255]}
-
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/compare?token1=%22cancer%22&token2=%22imatnib%22
-
-#### bulk_compare( tokens* list , vspace* str )
-
-
-```
-Gives comparisions of occurrences, magnitude and distance between list of paired tokens
-
-Parameters:
-vspace  -  Name of the dataset [String]
-tokens  -  List of pairs of tokens [List]
-
-Usage:
-bulk_compare(vspace = vspace:20180110:corpus_all, tokens = [('imatinib','nilotinib'),(..,..)])
-
-Returns:
-A list of dictionaries of comparisions between the given tokens
-[{'tokens':['imatinib','nilotinib'],
-'magnitude':[2.2452,4,3455],
-'occurrences':[21412,56474],
-'distance':0.452253},
-{ ....}]
-
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/bulk_compare?tokens=[(%27imatinib%27,%27nilotinib%27),(%27cancer%27,%27drug%27)]
-
-#### get_collections( keys* , info = indices,occurrences,vectors , vspace* )
-```
-Get indices, occurrences and vectors info for a given token collection
-
-Parameters:
-vspace  -  Name of the dataset [String]
-keys  -  List of collections [List]
-info  -  Needed info among indices, occurrences, vectors [String, Optional]
-
-Usage:
-get_collections(vspace = vspace:20180110:corpus_all,
-keys = ['root - genes','root - drugs', ..]) 
-
-Returns: List of dictionaries
-[{"indices": [1242,245,...],
-"occurrences": [12431,12325,...],
-"vectors": [[0.21412,..],[0.4356,...]]},
-...]
-```
-
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace:20180110:corpus_all/v1/vspace/get_collections?keys=[%22root-drugs%22]
- 
----
-
-## Vspace_shard
-  
-**Description**:
-
-* VspaceShard or VectorspaceShard is a high performance service of nferx cluster which hosts indices, occurrences, magnitude and vectors with respect to the datasets. This data is being sharded based on the size specified while generating the data. It performs vector specified operations.
-
-**GitHub URL**:
-https://github.com/lumenbiomics/nferx_vspace_shard
-
-**URL format**:
-
-```
-http://<gateway_host>/vspace_shard:<dataversion>:<dataset>:<shard_num>/v1/vspace_shard/<API name>?<params>
-
-```
-  * **Example URL**:
-    http://hz-apigw.nferx.com/vspace_shard:20180110:corpus_all:0/v1/vspace_shard/get_nearest?token=1
-
-**API calls**:
-
-#### get_manifest(shard*)
-```
-Gives the manifest data for a given dataset
-
-Parameters:
-shard  -  Name of the vspace_shard dataset [String]
-
-Usage:
-get_manifest(vspace) 
-
-Returns: A dictionary of manifest info
-{
-'num_words':230837992887,
-'dimension':300,
-'num_shards':33,
-'num_vec_in_shard':2000000,
-'num_vecs_per_shard:2000000',...
-} 
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace_shard:20180110:corpus_all:0/v1/vspace_shard/get_manifest
-
-#### get_nearest(min_occurrence , k = 40 , max_distance = 1 , token* , shard* , distance = "cosine")
-```
-Find the nearest `k` neighbors for a given `token`
-
-Parameters:
-shard  -  Name of the dataset [String]
-token  -  index value of a token [String]
-k  -  No.of nearest neighbors [Int, Optional]
-distance  -  Type specifying distance calculation method [String, Optional]
-max_distance  -  Threshold value for maximum distance [Float, Optional]
-min_occurrence  -  Threshold value for minimum occurrence [Int, Optional]
-
-Usage:
-get_nearest(token = 8692, shard = vspace_shard:20180110:pubmed_all:2)
-
-Returns: List of index, distance, magnitude and occurrence
-[(34252,0.3533,1.4342,2345643),...]
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace_shard:20180110:corpus_all:0/v1/vspace_shard/get_nearest?token=1
-
-#### get_vectors(shard* , indices*, normalized = True)
-```
-Gives vectors for given list of indices.
-
-Parameters:
-shard  -  Name of the dataset
-indices  -  Indices for which we want to get vectors
-normalized  -  Boolean value which specifies actual/unit vector
-
-Usage:
-get_vectors(shard = vspace_shard:20180110:corpus_all:1)
-
-Returns: Dictionary of index and vector
-{
-"index": [242, 214...],
-"vector":[[0.31423, 0.2132, ...], ...]
-}
-```
-#### Sample URL: 
-  http://hz-apigw.nferx.com/vspace_shard:20180110:corpus_all:0/v1/vspace_shard/get_vectors?indices=1
-
-#### ping()
-```
-Assures the presence of services and datasets
-
-Parameter:
-
-Usage:
-ping()
-
-Returns: A boolean value
-True 
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/vspace_shard:20180110:corpus_all:0/v1/vspace_shard/ping
-
----
-
-## Subspace
-  
-**Description**:
-* **Subspace** is a high performance service in `nferx cluster`, which hosts the indices, occurrences and vectors for token collections with respect to the datasets. It performs all the computational operations related to token collections.
-
-* On request being made to Subspace it contacts Vspace for tokens and Adjacency for cooccurrence.
-
-**GitHub URL**:
-https://github.com/lumenbiomics/nferx_subspace
-
-**URL format**:
-```
-http://<gateway_host>/subspace:<dataversion>:<dataset>/(v1/v2)/subspace/<API name>?<params>
-``` 
-   * **Example URL**:
-     http://hz-apigw.nferx.com/subspace:20180110:corpus_all/v1/subspace/compute_heatmap?rows=[%22imatnib%22,%22drugs%22]&cols=[%22fever%22,%22genes%22]
-
-**KwikUI test-link** : https://nference.kwikui.com/connectors/58ba39#json
-
-**API calls**:
-
-#### compute_heatmap( rows* , full_heatmap = True , cols* , include_neglog = True , min_occurrence , anchor , min_cooccurrence , subspace* , decimal = 2 , n = 50 , with_tokens bool)
-```
-Computes cosine similarity and significance for given rows and columns
-
-Parameters:
-subspace  -  Name of the subspace dataset [String]
-rows  -  A list of arbitary tokens or a collection_key. [List]
-cols  -  A list of arbitary tokens or a collection_key. [List]
-n  -  No.of top columns to be considered of the heatmap. [Int, Optional]
-anchor  -  Token that is being examined in the context of heatmap. [String, Optional]
-with_tokens  -  Boolean value to specify the presence of tokens in response. [Boolean, Optional]
-min_occurrence  -  Minimum threshold value to filter by occurrence count. [Int, Optional]
-min_cooccurrence  -  Minimum threshold value to filter by cooccurrence count. [Int, Optional]
-full_heatmap  -  Boolean value to generate heatmap on complete tokens or filtered tokens. [Boolean, Optional]
-include_neglog  -  Boolean value to compute significance. [Boolean, Optional]
-decimal  -  float value to round the values of neg_logp. [Float,Optional]
-
-
-Usage:
-compute_heatmap(subspace = subspace:20180110:pubmed_all,
-rows = "root-genes", cols = "root-drugs")
-
-Returns:
-A dictionary with indices, tokens, cosine_similarities, mean, standard_deviation
-{
-row_indices  =  [8692, 23425, ...],
-cols_indices  =  [687423, 56576, ...],
-row_tokens  =  ['imatinib','dasatinib', ...]
-col_tokens  =  ['egfr','10c1', ...]
-mean  =  0.143252,
-heatmap  =  [[0.21431,....,1.32452], [0.34232, ..., 0.54676], ...],
-neg_logp_vals  =  [[4.567, ..., 0.656], [3.890, ..., 0.111], ...]
-is_sorted  =  True/False,
-standard_deviation  =  1.235254,
-filtered_by_cooccurrences  =  True/False)
-}
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/subspace:20180110:corpus_all/v1/subspace/compute_heatmap?rows=[%22imatnib%22,%22drugs%22]&cols=[%22fever%22,%22genes%22]
-
-#### compute_significance_vector( coll* , cosine_similarities , subspace* , page = 1 , decimal = 2 , filter_value = 1.3 , num_per_page = 100 , sort_by_significance , with_tokens , token* , intersect_with)
-)
-```
-Computes the significant values for given list of tokens against a token.
-
-Parameters:
-subspace  -  name of the subspace dataset [String]
-token  -  token to compute significance value [Int]
-coll  -  A list of arbitary tokens or a collection_key to compute significance [List]
-filter_value  -  Minimum threshold value to filter significance values [Float, Optional]
-intersect_with  -  List of tokens to consider in the result [List, Optional]
-sort_by_significance  -  Boolean value to sort significance [Boolean, Optional]
-with_tokens  -  Boolean value to specify the presence of tokens in response. [Boolean, Optional]
-decimal  -  float value to round the values of neg_logp. [Float, Optional]
-cosine_similarities  -  Boolean value to decide if cosine_similarities are to be include in response. [Boolean, Optional]
-page  -  page number, default is 1. [Int, Optional]
-num_per_page  -  no. of results per page, if it is 0, pagination is disabled. [Int, Optional]
-
-Usage:
-compute_significance_vector(subspace = subspace:20180110:pubmed_all,
-token = imatinib, coll = "root-diseases")
-
-Returns:
-A dictionary with indices, significance_values, cosine_similarities and tokens.
-{
-indices  =  [342, 76, ...],
-neg_logp_vals  =  [4.1235, 1.5908, ...],
-cosine_similarities  =  [0.123, 0.878, ...],
-tokens  =  ['imatinib','bosutinib','nilotinib']
-} 
-```
-  #### Sample URL: 
-  http://hz-apigw.nferx.com/subspace:20180110:corpus_all/v1/subspace/compute_significance_vector?token=%22cancer%22&coll=%22root-diseases%22
-
-
-
-#### compute_cosine_distance_distribution( token* , coll* , subspace* , low = 25 , high = 75 )
-
-```
-Computes percentile for negative_logp_values of given token and collection
-
-Parameters:
-
-token  -  Token to compute cosine distance [String]
-coll  -  Name of the collection [String]
-high  -  Highest percentile range [Int, Optional]
-low  -  Lowest percentile range [Int, Optional]
-Subspace - name of the subspace dataset [String]
-
-Usage:
-
-compute_cosine_distance_distribution(subspace = subspace:20180110:corpus_all,
-coll = root - genes, high = 95, low = 30)
-
-Returns: A Dictionary as follows,
-{
-mean  =  0.98,
-percentile  =  0.67,
-negative_log_pvalue  =  0.43
-}
-```
-  * #### Sample URL: 
-  http://hz-apigw.nferx.com/subspace:20180110:corpus_all/v1/subspace/compute_cosine_distance_distribution?token=%22cancer%22&coll=%22roo-drugs%22
-
-
-#### get_collection_indices( with_occurrences , subspace*, key*)
-```
-Gives the indices for a given collection_key
-
-Parameters:
-subsapce  -  Name of the subspace dataset [String]
-key  -  Collection key [String]
-with_occurrences  -  Boolean value to get occurrences of indices [Boolean, Optional]
-
-Usage:
-get_collection_indices(subspace = subspace:20180110, key = root - genes)  = > [21341,
-3445, 8382, ...]
-
-returns:
-A list of indices
-
-```
-  * #### Sample URL: 
-  http://hz-apigw.nferx.com/subspace:20180110:corpus_all/v1/subspace/get_collection_indices?key=root-genes
-
----
-
-## Temporal
-  
-**Description**:
-
-* Temporal Service is a part of nferx cluster which performs operation on the dataset lying in a specific range of timeslices.
-
-**GitHub URL**:
-https://github.com/lumenbiomics/nferx_temporal_space
-
-**URL format**:
-
-```
-http://<gateway_host>/temporal/v1/temporal/<API name>?<params>
-
-``` 
-   * **Example URL**:
-     http://hz-apigw.nferx.com/temporal/v1/temporal/get_cosine_distance_distribution?temporal=vspace:20180110:corpus_all&token=fever&coll=root-genes
-
-**KwikUI test-link** : https://nference.kwikui.com/connectors/4979bd
-
-**API calls**:
-#### compute_temporal_semantic_associations(temportal*, token1*, token2*, time_slice=".*")
-```
-Gives semantics associations between two tokens over all slice years
-Parameters:
-        temporal - Name of the corpus [String]
-        token1 - token to compare [String]
-        token2 - token to compare with [String]
-        time_slice - list of slice years [String, Optional]
-
-Usage:
-        compute_temporal_semantic_associations(temporal=corpus,
-        token1=the, token2=is, time_slice=[2017,2016])
-
-Returns:
-        List of lists with the comparison values of the tokens
-[
-[{
-  'tokens':[
-    {
-       'token':'the',
-       'occurreces':255745,
-       'magnitude':3.955674565},
-       'token':'is',
-       'occurrences':68458867,
-       'magnitude':4.56486352},
-           ]
-       'distance':0.71324663457}],....]
-```
-   * **Sample URL**:
-     http://hz-apigw.nferx.com/temporal/v1/temporal/compute_temporal_semantic_associations?temporal=vspace:20180110:corpus_all&token1=fever&token2=genes
-
-#### get_cosine_distance_distribution(temporal* ,token* ,coll* , high = 75, low = 25 , time_slice=".*")
-```
-Gives cosine distribution values for a given token over all time slice years
-
-Parameters:
-        temporal - Name of the corpora [String]
-        token - input token for cosine distribution [String]
-        coll - Name of a collection [String]
-        high - Maximum threshold value for percentile [Int]
-        low - Minimum threshold value for percentile [Int]
-        time_slice - List of time slice years [String]
-
-Usage: get_cosine_distance_distribution(temporal=corpus, token=imatinib,
-                                coll=root-genes, high=75, low=25)
-
-Returns: List of dictionaries with mean and percentile values
-[
-  {
-     'mean':0.45525626,
-     'neg_logp_value':1.354638997,
-     'percentile':{
-     '25':0.3234262,
-     '75':0.5347673}},..]
-```
-   * **Sample URL**:
-     http://hz-apigw.nferx.com/temporal/v1/temporal/get_cosine_distance_distribution?temporal=vspace:20180110:corpus_all&token=fever&coll=root-genes
- 
----
-
-## Semantics
-
-**Description**:
-
-* nferX Semantics service (built with ClusterClient) to directly interact with semantics-based applications (such as Signals, TemporalEmergence, LocalContext, etc.)
-
-**GitHub URL**:
-https://github.com/lumenbiomics/nferx_semantics
-
-**URL format**:
-
-```
-http://<gateway_host>/semantics/v1/semantics/<API name>?<params>
-
-``` 
-   * **Example URL**:
-     http://hz-apigw.nferx.com/semantics/v1/fetch_adjacency?token=imatinib&control=root-drugs&corpus=clinicaltrials
-
-**API calls**:
-#### compute_significance 
-```
-Performs compute_significance_vector call
-
-Parameters:
-      control - nferX control collection ID
-      token - Query token
-      corpus - nferX corpus ID
-      token_list - List of tokens to compute significance of query token against
-      year - Time-slice required for query
-      compute_yoe - Flag to compute year of emergence
-      filter_value - Significance threshold
-      k - Top K tokens in the neighborhood
-      page - Page number of query
-      num_per_page - Number of responses per page
-      sort_by - Attribute to sort results by
-      sort_order - Order to sort results by
-
-Usage:
-compute_significance(corpus=corpus_all,token=imatinib,control=root-drugs)
-
-Returns:
-Dictionaries of dictionaries (each 'internal' dictionary corresponds to one data modality of the response e.g. sig, cosine, occur)
-{
-"hostname": "0e9643e7dd50", "num_results": 1003,
-"significance": [{"sig": 2.05, "token": "tucatinib", "occur": 174, "cosine": 0.59},{...}]
-}
-
-```
-   * **Sample URL**:
-     http://hz-apigw.nferx.com/semantics/v1/compute_significance?token=%22imatinib%22&control=root-drugs&corpus=clinicaltrials&num_per_page=1
-
-#### fetch adjacency
-```
-Performs the get_adjacent_tokens call
-
-Parameters: 
-     token - Query token
-     control - nferX control collection ID
-     corpus - nferX corpus ID
-     token_list - List of tokens to compute significance of query token against
-     year - Time-slice required for query
-     compute_yoe - Flag to compute year of emergence
-     k - Top K tokens in the neighborhood
-     page - Page number of query
-     num_per_page - Number of responses per page
-     sort_by - Attribute to sort results by
-     sort_order - Order to sort results by
-
-Usage:
-     fetch_adjacency(token=imatinib,control=root-genes,corpus=clinicaltrials)
-
-Returns:
-{
-"num_results": 275,
-"token1_occur": 1000,
-"token2_occur": 1000,
-"adjacency": [
-{
-"prob": 1,
-"score": 1.6,
-"cooccur": 12,
-"pmi": 2.01,
-"token": "diclofenac",
-"adjacency": 12,
-"occur": 5342
-},
-{...},
-{...},],
-"hostname": "0e9643e7dd50"
-}
-```
-   * **Sample URL**:
-    http://hz-apigw.nferx.com/semantics/v1/fetch_adjacency?token=imatinib&control=root-drugs&corpus=clinicaltrials&num_per_page=1 
-
-#### compute_signals
-```
-calls signals or temporal emergence or adjacency based on given parameters.
-
-Parameters : 
-
-     adj - Flag to make get_adjacent_tokens call towards computing adjacency
-     sig - Flag to make compute_significance_vector call towards computing sematic significance
-     mode - Mode of operation (i.e. either 'signals', 'temporal_emergence', 'adjacency') - Required when both adj and sig are true
-     token - Query token
-     control - nferX control collection ID
-     corpus - nferX corpus ID
-     token_list - List of tokens to compute significance of query token against
-     year - Time-slice required for query
-     compute_yoe - Flag to compute year of emergence
-     filter_value - Significance threshold
-     k - Top K tokens in the neighborhood
-     page - Page number of query
-     num_per_page - Number of responses per page
-     sort_by - Attribute to sort results by
-     sort_order - Order to sort results by
-
-Usage:
-compute_signals(token=imatinib,control=root-diseases, corpus=corpus, year=all)
-
-Returns:
-A Dictionary as follows
-{
-"hostname": "0e9643e7dd50",
-"num_results": 1003,
-"signals": [{"token": "faint", "pmi": 0.57, "sig": 0.0, "occur": 213514, "cosine": 0.0, "cooccur": 1, "score": 0.2},{...},{...}]
-}
-```
-   * **Sample URL**:
-    http://hz-apigw.nferx.com/semantics/v1/compute_signals?token=imatinib&control=root-diseases&corpus=corpus&year=all&num_per_page=1
-
-#### compute_temporal_emergence
-```
-computes emergence of given token and dataset in different years.
-
-Parameters:
-
-     adj - Flag to make get_adjacent_tokens call towards computing adjacency
-     sig - Flag to make compute_significance_vector call towards computing sematic significance
-     mode - Mode of operation (i.e. either 'signals', 'temporal_emergence', 'adjacency') - Required when both adj and sig are true
-     token - Query token
-     control - nferX control collection ID
-     corpus - nferX corpus ID
-     token_list - List of tokens to compute significance of query token against
-     year - Time-slice required for query
-     compute_yoe - Flag to compute year of emergence
-     filter_value - Significance threshold
-     k - Top K tokens in the neighborhood
-     page - Page number of query
-     num_per_page - Number of responses per page
-     sort_by - Attribute to sort results by
-     sort_order - Order to sort results by
-
-Usage:
-compute_temporal_emergence(token=imatinib,control=root-genes,corpus=corpus)
-
-Returns : 
-{
-"num_results": 402,
-"hostname": "da61a822dbd7",
-"temporal_emergence": [{"token": "pecomas","pmi": 2.06,"year": 0,"sig": 2.02,"occur": 5200,"cosine": 0.47,"cooccur": 1,"score": 0.44
-},
-{...},
-}
-```
-   * **Sample URL**:
-    http://hz-apigw.nferx.com/semantics/v1/compute_temporal_emergence?token=imatinib&control=root-diseases&corpus=corpus&num_per_page=1&filter_value=2.0
-
----
-
-## Adjacency
-
-**Description**:
-* Adjacency is a high performance service of nferx cluster which hosts the indices, occurrence and cooccurrence for all the tokens with respect to the datsets.
-
-* On a request being made to Adjacency, it contacts Vspace for the tokens and Subspace for the collections indices.
-
-**GitHub URL**:
-https://github.com/lumenbiomics/nferx_adj
-
-**URL format**:
-```
-http://<gateway_host>/adj:<dataversion>:<dataset>/v1/adj/<API name>?<params>
-
-```
-  * **Example URL**:
-    http://hz-apigw.nferx.com/adj:20180110:clinicaltrials_all/v1/adj/ping
-
-**KwikUI Link**: https://nference.kwikui.com/connectors/6a31d6#json
-
-**API calls**:
-
-#### bulk_get_adjacency_count( tokens1* , adj* , tokens2* , with_tokens)
-```
-Gets the adjacency count and metrics with a given token pairs.
-
-Parameters:
-adj  -  Dataset name [String]
-tokens1  -  list of tokens1, either list of strings or integers [Union]
-tokens2  -  list of tokens2, either list of strings or integers [Union]
-with_tokens  -  bool value to specify the presence of tokens in response [Bool, Optional]
-
-Usage:
-bulk_get_adjacency_count(adj = adj:20180110:sec_all, tokens1 = ['the', 'of'],
-tokens2 = ['with', 'by'])
-
-Request: Returns the adjacency count, PMI, score
-[(10,2,1200,1.2,2.1)..]
-```
-* **Sample URL**:
-     http://hz-apigw.nferx.com/adj:20180110:clinicaltrials_all/v1/adj/bulk_get_adjacency_count?tokens1=[%22imatinib%22,%22collections%22]&tokens2=[%22fever%22,%22cough%22]
-
-#### get_adjacent_tokens(page = 1 , token*, sort_order = desc , intersect_with Union , adj* , intersect_is_sorted , num_per_page = 100 , min_pmi , max_pmi , apply_filters = True , min_score , include_metrics , max_score , with_tokens , sort_by = score , min_cooccurrences , max_cooccurrences )
-```
-Returns adjacent tokens along with coccurrences, PMI, score.
-
-Parameters:
-adj  -  Dataset name eg: adj:20180110:pubmed_all [String]
-token  -  token name for which you want to know the adjacent tokens [Union]
-min_cooccurrences  -  Minimum threshold to filter based on cooccurrences [Int]
-max_cooccurrences  -  Max cooccurrences value [Int]
-min_pmi  -  Minimum threshold to filter based on pmi [Int]
-max_pmi  -  Max pmi value [Int]
-min_score  -  Minimum threshold to filter based on score [Int]
-max_score  -  Max score value [Int]
-sort_by  -  possible values are pmi, score, cooccurrences. Default is score [Int]
-sort_order  -  possible values are desc, asc. Default is desc [Int]
-intersect_with  -  possible values are token collectionID, list of indices or strings [Union]
-intersect_is_sorted  -  bool value to specify whether intersect_with is already sorted or not [Boolean]
-include_metrics  -  bool value to specify the metrics like PMI, score in the response [Bool]
-page  -  page number, default is 1 [Int]
-num_per_page  -  no. of results per page, if it was 0, pagination and filteration is disabled [Int]
-with_tokens  -  bool value to specify presence of tokens in the response [Boolean]
-
-Usage:
-get_adjacent_tokens(adj = adj:20180110:sec_all, token = imatinib)  = > {tokens, metrics, info}
-get_adjacent_tokens(adj = adj:20180110:sec_all, token = the, intersect_with = tcext:root - genes)  
-
-Returns: Adjacent tokens for a given token
-{
-tokens, pmi, score,
-occurrences, cooccurrences
-}
-```
-
-* **Sample URL**:
-     http://hz-apigw.nferx.com/adj:20180110:clinicaltrials_all/v1/adj/get_adjacent_tokens?token=imatinib
-
-#### bulk_get_adjacent_tokens(page = 1 , sort_order = "desc" , intersect_with , tokens* , intersect_is_sorted , num_per_page = 100 , min_pmi , max_pmi , apply_filters = True , min_score , include_metrics , adj* , max_score , with_tokens , sort_by = "score" , min_cooccurrences , max_cooccurrences)
-```
-Returns adjacent tokens along with coccurrences, PMI, score.
-
-Parameters:
-adj  -  Dataset name eg: adj:20180110:pubmed_all [String]
-tokens  -  List of tokens, indices or comma seperated tokens for which you want to know the adjacent tokens [Union]
-min_cooccurrences  -  Minimum threshold to filter based on cooccurrences [Int]
-max_cooccurrences  -  Max cooccurrences value [Int]
-min_pmi  -  Minimum threshold to filter based on pmi [Int]
-max_pmi  -  Max pmi value [Int]
-min_score  -  Minimum threshold to filter based on score [Int]
-max_score  -  Max score value [Int]
-sort_by  -  possible values are pmi, score, cooccurrences. Default is score [Int]
-sort_order  -  possible values are desc, asc. Default is desc [Int]
-intersect_with  -  possible values are token collectionID, list of indices or strings [Union]
-intersect_is_sorted  -  bool value to specify whether intersect_with is already sorted or not [Boolean]
-include_metrics  -  bool value to specify the metrics like PMI, score in the response [Boolean]
-page  -  page number, default is 1 [Int]
-num_per_page  -  no. of results per page, if it was 0, pagination and filteration is disabled [Int]
-with_tokens  -  bool value to specify presence of tokens in the response [Boolean]
-
-Usage:
-bulk_get_adjacent_tokens(adj = adj:20180110:sec_all, token = imatinib)  = > [{tokens, metrics, info}, {..}]
-bulk_get_adjacent_tokens(adj = adj:20180110:sec_all, token = the, intersect_with = tcext:root - genes) 
-
-Returns: Adjacent tokens for a given token
-[
-{
-tokens, pmi, score,
-occurrences, cooccurrences}, [..]
-]
-```
-  * **Sample URL**:
-     http://hz-apigw.nferx.com/adj:20180110:clinicaltrials_all/v1/adj/bulk_get_adjacent_tokens?tokens=imatinib,fever
-
-#### ping()
-```
-Assures the presence of services and datasets
-
-
-Usage:
-ping()  
-
-Returns: [Boolean]
-True
-
-```
-  * **Sample URL**:
-     http://hz-apigw.nferx.com/adj:20180110:clinicaltrials_all/v1/adj/ping
-
-
-#### get_adjacency_count( adj* , token2* , token1* , with_tokens )
-```
-Gets the count and compute PMI, score between two tokens.
-
-Parameters:
-adj  -  name of the adj dataset [String]
-token1  -  token1 to compute adjacency PMI, score [Union]
-token2  -  token2 to compute adjacency PMI, score [Union]
-with_tokens  -  bool value to specify the presence of tokens in response [Boolean]
-
-Usage:
-get_adjacency_count(adj = adj:20180110:sec_all, token1 = imatinib, token2 = nilotinib)
-
-Returns: cooccurrences, PMI, score
-{
-token1, token2, year
-pmi, score
-}
-```
-* **Sample URL**:
-     http://hz-apigw.nferx.com/adj:20180110:clinicaltrials_all/v1/adj/get_adjacency_count?token1=imatinib&token2=fever
-
----
-## Token collection
-
-**Description** : 
-
-* Token collections service is a part of nferx cluster which provides adds, removes, updates and queries the token collections.
-
-**GitHub URL**:
-https://github.com/lumenbiomics/nferx_tokencollections
-
-**URL format**:
-```
-http://<gateway_host>/adj:<dataversion>:<dataset>/v1/adj/<API name>?<params>
-
-```
-  * **Example URL**:
-    http://hz-apigw.nferx.com/tokencollections/v1/tokencollections/list_collections
-
-**KwikUI Link**: https://nference.kwikui.com/connectors/a08970#json
-
-**API calls**:
-
-#### search( query* ,exclude_groups=True, exclude_token_match = True)
-```
-Gives relative search of token collections for given query
-        
-Parameters:
-    query: A query string [String]
-    exclude_group: A boolean value to enable group search [Boolean, Optional]
-    exclude_token_match: A boolean value to enable token search [Boolean, Optional]
-
-Usage:
-    search(query=drug)
-
-Returns: A list of dictionaries with tokencollection's name, id and size
-    [{'id':'root-drugs', 'name':'Drugs', 'size':'27904'},...]
-```
-
-#### add_collection( tokens, keys=None)
-```
-Adds a token collection to redis database
-
-Parameters:
-    tokens - A list/string of words. [List]
-    key - A list/string of collection IDs. eg: tcext:root-drugs [List]
-
-Usage: add_collection(tokens=['mango', 'apple'], key=fruitsi)
-    
-Returns: A list of colletion IDs
-             ['tcext:root-fruits']
-                                            
-```
-
-#### get_collection(keys*, number = 20, page = 20, pagination=True)
-```
-Returns tokens for all the input collections
-      
-Parameters:
-    keys - List of one or more keys/string of comma separated keys [String]/[List]
-    page - Integer value that denotes the page number [Int]
-    num - Integer value that denotes number of results per page [Int]
-    pagination - Boolean value to decide whether to support pagination or not [Boolean]
-
-Usage: get_collections(keys=['root-genes'])
-
-Returns: A List of tokens
-        ['apple', 'mango', ...]
-
-```
-  * **Sample URL**:
-    http://hz-apigw.nferx.com/tokencollections/v1/tokencollections/get_collection?keys=root-drugs
-
-#### get_collectio_size(key*)
-```
-Gives the number of tokens in a Collection.
-
-Parameters: key - Token collection key eg: tcext:root-genes [String]
-
-Usage: get_collections_size(key=root-drugs)
-
-Returns: An integer value
-        35472
-
-```
-  * **Sample URL**:
-    http://hz-apigw.nferx.com/tokencollections/v1/tokencollections/get_collections_size?keys=root-drugs
-
-#### update_collection(token* ,key* ,option*)
-```
-Modifes the collection by adding/deleting tokens.
-
-Parameter:
-        tokens - List/string of comma separated tokens [List/String]
-        key - Collection key [String]
-        option - Operation specifier, add/delete [String]
-        
-Usage: update_collection = update_collection(tokens='orange,custard', key='fruit', option='add')
-
-
-Returns: None
-
-```
-#### delete_collection(keys*)
-```
-Deletes a list of collections from redis
-
-Parameters:
-        keys - List of collection keys to delete. [List]
-
-Usage: delete_collections(['tcext:root-genes', 'tcext:root-drugs', ..])
-
-Returns:
-        None
-```
-
-#### list_collection(page = 20, num = 20, pagination = True)
-```
-Lists all the collection keys in redis
-
-Parameters:
-        page - Integer value that denotes the page number. eg: 1 [Int]
-        num - Integer value that denotes number of results per page. eg: 20 [Int]
-        pagination - Boolean value to decide whether to support pagination or not. eg: True [Boolean]
-
-Usage:
-        list_collections()
-        
-Returns: A List of collection keys.
-['tcext:root-genes', 'tcext:root-drugs', ...]
-```
-  * **Sample URL**:
-    http://hz-apigw.nferx.com/tokencollections/v1/tokencollections/list_collections
-
-#### get_collection_count()
-```
-Counts total number of collection in redis
-
-Parameters: None
-
-Usage: get_collection_count()
-
-
-Returns: An integer
-        47783
-```
-  * **Sample URL**:
-    http://hz-apigw.nferx.com/tokencollections/v1/tokencollections/get_collections_count
-
-
-#### update_collection_index(id*, option*, title*, user*, user_group*, collection_groups*, token_count*)
-```
-Updates or creates collection records in token collection search index
-
-Parameters:
-        id - Provide unique id [String]
-        option - Provide options such as add, update, delete [String]
-        title - Provide title for the collection
-        user - Provide user name [String]
-        user_groups - Provide list of user groups, list of lists incase of bulk [List]
-        collection_groups - Provide list of coll groups, list of lists incase of bulk List[]
-        token_count - Provide collection size [Int]]
-
-Usage:
-        update_collection_index(id='root-genes', option='add')
-
-Returns: An dict with success message
-        Successfully added 1 collection
-```
 ---
 # Django API
 
@@ -1176,15 +8,15 @@ Returns: An dict with success message
 #### Supports: GET request
 
 #### GET request:
-Ref: https://pre-dev.nferx.com/api/get_coll_groups?query=imatinib
+Ref: https://pre-staging.nferx.com/api/get_coll_groups?query=imatinib
 
 #### Positional arguments
 |  Input argument | Type | Description|
 | ------------- | ------ | -----------|       
-| query    | String | Input Query | 
+| query    | String | Substring query that contains in a collection group name: eg: TCGA | 
 
 #### Brief:
-Returns collections group info based on "query"
+Returns the collection groups matched for the given query
 ```
 {
   "result": {
@@ -1216,23 +48,23 @@ Returns collections group info based on "query"
 #### Supports: GET request
 
 #### GET request:
-Ref: https://pre-dev.nferx.com/api/update_coll_group_info?group_name=test-animals&action=rename&description="This is a collection of animals"&new_name=test-mammals
+Ref: https://pre-staging.nferx.com/api/update_coll_group_info?group_name=test-animals&action=rename&description="This is a collection of animals"&new_name=test-mammals
 
 #### Positional arguments
 |  Input argument | Type | Description|
 | ------------- | ------ | -----------|       
-| group_name    | String | Enter the name of group| 
-| action    | String | Select action to perform (add/remove)| 
+| group_name    | String | Name of the collection group| 
+| action    | String | Action to perform (add / remove)| 
 
 #### Optional arguments
 |  Input argument | Type | Description|
 | ------------- | ------ | -----------|       
-| description    | String | Enter description| 
-| new_name    | String | Enter new name for collection group| 
+| description    | String | A basic info of a collection group| 
+| new_name    | String | Collection group new name| 
 
 
 #### Brief:
-Update the collection group info based on type of action selected
+To rename group name or to add description
 ```
 {
 result: {
@@ -1249,19 +81,20 @@ success: true
 #### Supports: GET request
 
 #### GET request:
-Ref: https://pre-dev.nferx.com/api/update_coll_to_group?group_name=test-animals&ids=root-test-animals&action=create
+Ref: https://pre-staging.nferx.com/api/update_coll_to_group?group_name=test-animals&ids=root-test-animals&action=create
 
 #### Positional arguments
 |  Input argument | Type | Description|
 | ------------- | ------ | -----------|       
-| group_name    | String | Enter the name of group| 
-| action    | String | Select action to perform (add/remove)| 
-| ids     | String | Enter collection id(s)|
+| group_name    | String | Name of the collection group| 
+| action    | String | Action to perform ( add / remove)| 
+| ids     | String / List | Unique identifiers of collections|
 
 
 #### Brief:
-Takes specified actions to add/update/delete collections of a group
- ```
+To add / delete the given collections to the specified group.
+
+```
 {
 result: {
 message: "group name 'test-animals' created,
@@ -1276,15 +109,16 @@ success: true
 #### Supports: GET request
 
 #### GET request:
-Ref: https://pre-dev.nferx.com/api/create_collection_group?name=test-animals&description="this is description for test-animals"
+Ref: https://pre-staging.nferx.com/api/create_collection_group?name=test-animals&description="this is description for test-animals"
+
 #### Positional arguments
 |  Input argument | Type | Description|
 | ------------- | ------ | -----------|       
-| name    | String | Enter collection group name | 
-| description    | String | 	Add description | 
+| name    | String | Collection group name | 
+| description    | String | Small info about a collection group | 
 
 #### Brief:
-Add a new collection group
+To create a new collection group.
 
 ```
 {
@@ -1306,12 +140,12 @@ Ref: https://pre-dev.nferx.com/api/?name=test-animals&new_name=test-new-animals&
 #### Positional arguments
 |  Input argument | Type | Description|
 | ------------- | ------ | -----------|       
-| name    | String | Enter collection group name | 
-| new_name    | String | Enter new name for group|
-| description    | String | 	Add description | 
+| name    | String | Collection group name | 
+| new_name    | String | New name for a collection group|
+| description    | String | Small info about a collection group | 
 
 #### Brief:
-Rename a collection group
+To rename a collection group
 
 ```
 {
@@ -1334,10 +168,12 @@ Ref: https://pre-dev.nferx.com/api/delete_collection_group?name=test-animal
 #### Positional arguments
 |  Input argument | Type | Description|
 | ------------- | ------ | -----------|       
-| name    | String | Enter collection group name | 
+| name    | String | Collection group name | 
 
 #### Brief:
-Delete a collection group
+
+To delete a collection group.
+Warning: Once you delete the collection, it will be gone forever.
 
 ```
 {
@@ -1356,17 +192,17 @@ success: true
 #### Supports: GET request
 
 #### GET request:
-Ref:https://pre-dev.nferx.com/api/add_collections_to_group?name=test-animals&ids=test-group-of-animals
+Ref:https://pre-staging.nferx.com/api/add_collections_to_group?name=test-animals&ids=test-group-of-animals
 
 
 #### Positional arguments
 |  Input argument | Type | Description|
 | ------------- | ------ | -----------|       
-| name    | String | Enter collection group name | 
-|ids |String|Enter collection id to add|
+| name    | String | Collection group name | 
+| ids     | String | Unique identifier of collections |
 
 #### Brief:
-Add collection to existing group
+To add collections to a collection group.
 
 ```
 {
@@ -1378,24 +214,22 @@ success: true
 }
 ```
 
-
-
 ## remove_collections_from_group
 
 #### Supports: GET request
 
 #### GET request:
-Ref: https://pre-dev.nferx.com/api/remove_collections_from_group?name=test-animals&ids=test-group-of-animals
+Ref: https://pre-staging.nferx.com/api/remove_collections_from_group?name=test-animals&ids=test-group-of-animals
 
 
 #### Positional arguments
 |  Input argument | Type | Description|
 | ------------- | ------ | -----------|       
-| name    | String | Enter collection group name | 
-|ids |String|Enter collection id to add|
+| name    | String | Collection group name | 
+| ids     | String | Unique identifier of collections|
 
 #### Brief:
-Remove collection from the group
+To remove collections from a collection group
 
 ```
 {
