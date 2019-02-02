@@ -1,4 +1,66 @@
 # Collection APIs
+## create_token_collection
+
+#### Supports: GET and POST requests
+
+#### GET request:
+Ref: https://pre-staging.nferx.com/api/create_token_collection?title=countriesList&tokens=India,USA
+
+#### Positional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| title | String | Name of the collection |
+| tokens | String / List | words |
+
+#### Optional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| url | String | Website link for reference of this collection |
+| description | String | A small info about this collection |
+| group | String | Collection group name |
+| id | String | Unique identifier of a collection |
+| replace | Boolean | If True, replace the entire tokens with new tokens |
+| sync_to | String / List | To sync to targets. Eg: sync_to=dev.nferx.com|
+
+#### Brief:
+Creates a collection with the given title. And helps in replacing the tokens with a new set of tokens.
+
+```
+{
+  "result": {
+    "invalid_tokens": {
+      "tokens": [],
+      "total": 0
+    },
+    "tokens_uploaded": 2,
+    "duplicate_tokens": {
+      "tokens": [],
+      "total": 0
+    },
+    "group": [],
+    "message": "Collection countriesList is successfully created with 2 tokens",
+    "id": "root-countrieslist"
+  },
+  "success": true
+}
+```
+
+## rename_token_collection
+
+#### Supports: GET and POST requests
+
+#### GET request:
+Ref: https://pre-staging.nferx.com/api/rename_token_collection?id=root-random123
+
+#### Positional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| id | String | Unique identifier of a collections |
+| title | String | New collection name |
+
+#### Brief:
+To rename a collection title.
+
 
 ## get_token_collection_tokens
 
