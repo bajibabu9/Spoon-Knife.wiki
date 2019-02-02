@@ -173,7 +173,8 @@ Ref: https://pre-dev.nferx.com/api/delete_collection_group?name=test-animal
 #### Brief:
 
 To delete a collection group.
-Warning: Once you delete the collection, it will be gone forever.
+
+**Warning:** Once you delete the collection group, it will be gone forever.
 
 ```
 {
