@@ -178,12 +178,12 @@ Ref: https://pre-dev.nferx.com/api/delete_token_collection?id=root-countrieslist
 Deletes the collection completely. Clears the tokens in a collection if `only_tokens=True`.
 **Warning:** Once you delete the collection, it will be gone forever.
 
-## get_token_collection_tokens
+## get_token_collection
 
 #### Supports: GET and POST requests
 
 #### GET request:
-Ref: https://pre-staging.nferx.com/api/get_token_collection_tokens?id=root-genes
+Ref: https://pre-staging.nferx.com/api/get_token_collection?id=root-genes
 
 #### Positional arguments
 |  Input argument | Type | Description |
