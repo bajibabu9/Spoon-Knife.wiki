@@ -119,6 +119,22 @@ Returns the collections that are matched for the given query.
 }
 ```
 
+## update_token_collection
+
+#### Supports: GET request
+
+#### GET request:
+Ref: https://pre-staging.nferx.com/api/update_token_collection?id=root-countrieslist2&tokens=Australia,Newzeland
+
+#### Positional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| id | String   | Unique identifier of a collection |
+
+#### Brief:
+Adds given tokens to the existing collection.
+
+
 ## delete_token_collection
 
 #### Supports: GET and POST requests
