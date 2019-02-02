@@ -246,7 +246,7 @@ success: true
 
 ## get_token_collection_tokens
 
-#### Supports: GET and POST request
+#### Supports: GET and POST requests
 
 #### GET request:
 Ref: https://pre-staging.nferx.com/api/get_token_collection_tokens?id=root-genes
@@ -303,8 +303,10 @@ Ref: https://pre-staging.nferx.com/api/collections/search?query=drug
 | exclude_groups | Boolean | Default true. If it is false, enables search for collection group which contains the given query in the name. |
 
 #### Brief:
-Returns collections that are matched for the given query.
+Returns the collections that are matched for the given query.
+
 **Note**. We recommend this API for better search relevance and performance.
+
 ```
 {
   "result": [
@@ -353,6 +355,7 @@ Ref: https://pre-staging.nferx.com/api/list_token_collections
 
 #### Brief:
 Returns list of token collections and its' info like title, id, size, etc.,
+
 ```
 {
   "result": {
@@ -387,6 +390,7 @@ Ref: https://pre-staging.nferx.com/api/get_matched_token_collections?tokens=imat
 
 #### Brief:
 Returns the collections that have given tokens in their tokens list.
+
 ```
 
 {
@@ -458,8 +462,8 @@ Ref: https://pre-staging.nferx.com/api/get_token_collection_timestamp?id=root-dr
 
 #### Brief:
 Returns dt_updated timestamp of a collection.
-```
 
+```
 {
   "result": {
     "timestamp": 1545210603,
@@ -520,7 +524,9 @@ Ref:  https://pre-staging.nferx.com/api/get_collection_info?id=root-drugs
  
 #### Brief:
 Returns collection info like id, title, size, etc., for the given collection id.
+
 **Note:** We recommend this API to get the meta info of a collection.
+
 ```
 {
 result: [
@@ -554,7 +560,8 @@ Ref: https://pre-staging.nferx.com/api/get_collections
 
 #### Brief:
 Returns list of collections.
-**Note:** It's one of legacy collection use for collection manipulation. Please use `search_collections` API.
+
+**Note:** It's one of legacy APIs, it use for collection manipulations. Please use `search_collections` API.
 
 ```
 
@@ -604,9 +611,6 @@ Returns list of collections.
         "group_name": [
           
         ],
-
-
-
     }
 
 ```
