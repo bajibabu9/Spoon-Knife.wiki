@@ -167,7 +167,7 @@ Returns the collections that are matched for the given query.
 
 ## update_token_collection
 
-#### Supports: GET request
+#### Supports: GET and POST requests
 
 #### GET request:
 Ref: https://pre-staging.nferx.com/api/update_token_collection?id=root-countrieslist2&tokens=Australia,Newzeland
@@ -176,6 +176,8 @@ Ref: https://pre-staging.nferx.com/api/update_token_collection?id=root-countries
 |  Input argument | Type | Description |
 | ------------- | ------------- | ---- |
 | id | String   | Unique identifier of a collection |
+| tokens | String / List  | words that are going to add to a collection |
+
 
 #### Brief:
 Adds given tokens to the existing collection.
@@ -311,6 +313,7 @@ Ref: https://pre-staging.nferx.com/api/get_token_collection_tokens?id=root-drugs
 
 #### Brief:
 Returns entire raw tokens of a collection.
+**Note:** It's one of the legacy APIs. Please use `get_token_collection` API.
 
 ```
 
