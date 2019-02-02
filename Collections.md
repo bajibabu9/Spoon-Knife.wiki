@@ -135,6 +135,28 @@ Ref: https://pre-staging.nferx.com/api/update_token_collection?id=root-countries
 Adds given tokens to the existing collection.
 
 
+
+## update_token_collection_tokens
+
+#### Supports: GET and POST requests
+
+#### GET request:
+Ref:
+https://pre-staging.nferx.com/api/update_token_collection_tokens?id=root-countrieslist2&tokens=Australia&action=delete
+
+https://pre-staging.nferx.com/api/update_token_collection_tokens?id=root-countrieslist2&tokens=Kenya&action=add
+
+#### Positional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| collection_id | String   | Unique identifier of a collection |
+| token | String   | word that to be add / delete |
+| action | String  | add or delete |
+
+#### Brief:
+Adds/Deletes a token in the given collection.
+
+
 ## delete_token_collection
 
 #### Supports: GET and POST requests
