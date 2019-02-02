@@ -158,6 +158,27 @@ Returns the collections that are matched for the given query.
 }
 ```
 
+## delete_token_collection
+
+#### Supports: GET and POST requests
+
+#### GET request:
+Ref: https://pre-dev.nferx.com/api/delete_token_collection?id=root-countrieslist2
+
+#### Positional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| id | String | Unique identifier of a collections |
+
+#### Optional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| only_tokens | Boolean | Clears tokens if it's true |
+
+#### Brief:
+Deletes the collection completely. Clears the tokens in a collection if `only_tokens=True`.
+**Warning:** Once you delete the collection, it will be gone forever.
+
 ## list_token_collections
 
 #### Supports: GET and POST requests
