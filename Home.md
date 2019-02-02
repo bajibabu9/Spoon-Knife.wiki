@@ -249,15 +249,15 @@ success: true
 #### Supports: GET and POST request
 
 #### GET request:
-Ref: https://pre-staging.nferx.com/api/get_token_collection_tokens?id=root-gene-modifiers
+Ref: https://pre-staging.nferx.com/api/get_token_collection_tokens?id=root-genes
 
 #### Positional arguments
 |  Input argument | Type | Description |
 | ------------- | ------------- | ---- |
-| id | String | id of the collection |
+| id | String | Unique identifier of a collections |
 
 #### Brief:
-Returns list of tokens present in the token collection specified.
+Returns list of raw tokens that are present in a collection.
 ```
 {
   "result": {
@@ -280,47 +280,10 @@ Returns list of tokens present in the token collection specified.
       "f_transducible_tat-ha",
       "oct4-2_oct4-3"
     ],
-    "id":"root-gene-modifiers"
+    "id":"root-genes"
   }
 }
 ```
-
-## list_token_collections
-
-#### Supports: GET and POST request
-
-#### GET request:
-Ref: https://pre-staging.nferx.com/api/list_token_collections
-
-#### Optional arguments
-|  Input argument | Type | Description |
-| ------------- | ------------- | ---- |
-| filter | String | specifies particular token collection eg. root-gene |
-| group | String | Specify the group of user |
-
-#### Brief:
-Returns list of token collections with their count of tokens, id and user who created it.
-```
-{
-  "result": {
-    "token_collections": [
-      {
-        "count": 262,
-        "id": "root-nucleic-acids-nucleotides-and-nucleosides-mesh",
-        "collection": "nucleic acids nucleotides and nucleosides",
-        "user": "root"
-      },
-      {
-        "count": 638,
-        "id": "root-diagnosis-mesh",
-        "collection": "diagnosis",
-        "user": "root"
-      }
-    ]
-  }
-}
-```
-
 ## search_collections
 
 #### Supports: GET request
@@ -331,16 +294,17 @@ Ref: https://pre-staging.nferx.com/api/collections/search?query=drug
 #### Positional arguments
 |  Input argument | Type | Description |
 | ------------- | ------------- | ---- |
-| query | String | Collection title |
+| query | String | Substring  | Substring that matches in a collection name, eg. diseas |
 
 #### Optional arguments
 |  Input argument | Type | Description |
 | ------------- | ------------- | ---- |
-| exclude_token_match | Boolean | If it is False, returns collections that contain the given token |
-| exclude_groups | Boolean | If it is False, returns the groups that match with the query |
+| exclude_token_match | Boolean | Default true. If it is false enables search for collections which have the given query as a token in their tokens list |
+| exclude_groups | Boolean | Default true. If it is false, enables search for collection group which contains the given query in the name. |
 
 #### Brief:
-Returns list of token collections with their count of tokens, id and user who created it and the groups he belongs to.
+Returns collections that are matched for the given query.
+**Note**. We recommend this API for better search relevance and performance.
 ```
 {
   "result": [
@@ -373,18 +337,56 @@ Returns list of token collections with their count of tokens, id and user who cr
   ]
 }
 ```
+
+## list_token_collections
+
+#### Supports: GET and POST requests
+
+#### GET request:
+Ref: https://pre-staging.nferx.com/api/list_token_collections
+
+#### Optional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| filter | String | Substring that matches in a collection name, eg. disea |
+| group | String | Collection group name |
+
+#### Brief:
+Returns list of token collections and its' info like title, id, size, etc.,
+```
+{
+  "result": {
+    "token_collections": [
+      {
+        "count": 262,
+        "id": "root-nucleic-acids-nucleotides-and-nucleosides-mesh",
+        "collection": "nucleic acids nucleotides and nucleosides",
+        "user": "root"
+      },
+      {
+        "count": 638,
+        "id": "root-diagnosis-mesh",
+        "collection": "diagnosis",
+        "user": "root"
+      }
+    ]
+  }
+}
+```
+
+
 ## get_matched_token_collections
 
-#### Supports: GET request
+#### Supports: GET and POST requests
 #### GET request:
 Ref: https://pre-staging.nferx.com/api/get_matched_token_collections?tokens=imatinib,nilotinib
 #### Positional arguments
 |  Input argument | Type | Description |
 | ------------- | ------------- | ---- |
-| tokens | String | Input Tokens |
+| tokens | String / List | Input Tokens |
 
 #### Brief:
-Returns matched collection for token/tokens
+Returns the collections that have given tokens in their tokens list.
 ```
 
 {
@@ -410,16 +412,16 @@ Returns matched collection for token/tokens
 ```
 ## get_token_collection_tokens
 
-#### Supports: GET request
+#### Supports: GET and POST requests
 #### GET request:
 Ref: https://pre-staging.nferx.com/api/get_token_collection_tokens?id=root-drugs
 #### Positional arguments
 |  Input argument | Type | Description |
 | ------------- | ------------- | ---- |
-| id | String | Enter collection id |
+| id | String | Unique identifier of a collection |
 
 #### Brief:
-Returns all tokens in the collections
+Returns entire raw tokens of a collection.
 
 ```
 
@@ -446,17 +448,18 @@ Returns all tokens in the collections
 
 ## get_token_collection_timestamp
 
-#### Supports: GET request
+#### Supports: GET and POST requests
 #### GET request:
 Ref: https://pre-staging.nferx.com/api/get_token_collection_timestamp?id=root-drugs
 #### Positional arguments
 |  Input argument | Type | Description |
 | ------------- | ------------- | ---- |
-| id | String | Enter collection id |
+| id | String | Unique identifier of a collection |
 
 #### Brief:
-Returns collection timestamp
+Returns dt_updated timestamp of a collection.
 ```
+
 {
   "result": {
     "timestamp": 1545210603,
@@ -468,13 +471,19 @@ Returns collection timestamp
 
 ## get_collection_names
 
-#### Supports: GET request
+#### Supports: GET and POST requests
 #### GET request:
 Ref: https://pre-staging.nferx.com/api/get_collection_names
 
-#### Brief:
-This API will display all the collection names
+#### Optional arguments
+|  Input argument | Type | Description |
+| ------------- | ------------- | ---- |
+| query | String | Substring that matches in a collection name, eg. disea |
 
+#### Brief:
+Returns the collections that are matched for the given query.
+
+**Note:** It's one of legacy APIs. Please use `search_collections` API instead.
 ```
 
 {
@@ -510,7 +519,8 @@ Ref:  https://pre-staging.nferx.com/api/get_collection_info?id=root-drugs
 | id | String | Unique identifier of a collection |
  
 #### Brief:
-Returns collection info
+Returns collection info like id, title, size, etc., for the given collection id.
+**Note:** We recommend this API to get the meta info of a collection.
 ```
 {
 result: [
@@ -540,10 +550,11 @@ Ref: https://pre-staging.nferx.com/api/get_collections
 #### Positional arguments
 |  Input argument | Type | Description |
 | ------------- | ------------- | ---- |
-| id | String | Enter collection id |
+| id | String | Unique identifier of a collection |
 
 #### Brief:
-Returns list of collections
+Returns list of collections.
+**Note:** It's one of legacy collection use for collection manipulation. Please use `search_collections` API.
 
 ```
 
